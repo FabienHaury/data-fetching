@@ -1,0 +1,5 @@
+.axis-left text { font-size: 11px; fill: #bdcadd; }
+.axis-left__separator-label { fill: #f0c879; font-size: 10px; font-weight: 700; }
+
+.axis-left__city { cursor: help; outline: none; }
+.axis-left__city:hover, .axis-left__city:focus { fill: #ffffff; text-decoration: underline; }

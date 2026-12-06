@@ -1,0 +1,18 @@
+.chart-wrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 360px;
+  height: clamp(420px, 72vh, 900px);
+  overflow: hidden;
+}
+.chart-wrapper__placeholder {
+  display: grid;
+  min-height: 360px;
+  place-items: center;
+  color: #788294;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .chart-wrapper { height: clamp(420px, 66vh, 720px); }
+}

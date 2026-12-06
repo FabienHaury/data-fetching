@@ -1,0 +1,42 @@
+.temperature-legend {
+  display: grid;
+  grid-template-columns: auto minmax(100px, 1fr) auto;
+  grid-template-rows: 12px 16px;
+  grid-template-areas:
+    "cold gradient hot"
+    ". ticks .";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  width: min(440px, 100%);
+  color: #a9b8cb;
+  font-size: 11px;
+}
+.temperature-legend__label {
+  white-space: nowrap;
+}
+.temperature-legend__label:first-child {
+  grid-area: cold;
+  justify-self: start;
+}
+.temperature-legend__label:last-child {
+  grid-area: hot;
+  justify-self: end;
+}
+.temperature-legend__gradient {
+  grid-area: gradient;
+  height: 11px;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #313695, #74add1, #ffffbf, #fdae61, #a50026);
+}
+.temperature-legend__ticks {
+  grid-area: ticks;
+  position: relative;
+  height: 14px;
+  color: #a9b8cb;
+  font-size: 10px;
+}
+.temperature-legend__ticks span {
+  position: absolute;
+  white-space: nowrap;
+}

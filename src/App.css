@@ -1,0 +1,41 @@
+.app {
+  width: min(1800px, 100%);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 30px clamp(16px, 3vw, 42px) 24px;
+}
+.app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.app-eyebrow { margin: 0 0 8px; color: #7fa8d8; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
+.app-header h1 { margin: 0; color: #f0f5fc; font-size: clamp(25px, 3vw, 36px); letter-spacing: -.04em; }
+.app-subtitle { margin: 8px 0 0; color: #9aa9bd; font-size: 14px; line-height: 1.5; }
+.app-state { display: flex; min-height: 260px; flex-direction: column; justify-content: center; align-items: center; gap: 14px; color: #9aa9bd; font-size: 13px; text-align: center; }
+.app-spinner { width: 28px; height: 28px; border: 3px solid #26364b; border-top-color: #79aee8; border-radius: 50%; animation: app-spin .8s linear infinite; }
+@keyframes app-spin { to { transform: rotate(360deg); } }
+.app-error, .app-warnings { margin-bottom: 16px; padding: 14px 16px; color: #ffc2bd; background: #321d27; border: 1px solid #66333b; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+.app-error p { margin: 6px 0 12px; }
+.app-error button { padding: 7px 12px; color: #fff; background: #9c4540; border: 0; border-radius: 6px; cursor: pointer; }
+.app-warnings { color: #f4d49b; background: #302719; border-color: #66502e; }
+.app-warnings summary { cursor: pointer; font-weight: 600; }
+.app-warnings ul { padding-left: 20px; }
+.app-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; padding: 18px 2px 0; color: #718198; font-size: 11px; line-height: 1.5; }
+.app-footer span { min-width: 0; overflow-wrap: anywhere; }
+.app-footer a { color: #91b9e8; text-decoration: none; }
+.app-footer a:hover { color: #c4ddfa; text-decoration: underline; }
+@media (max-width: 800px) {
+  .app { padding: 24px 16px 20px; }
+  .app-header { margin-bottom: 18px; }
+  .app-footer { flex-direction: column; }
+}
+@media (max-width: 480px) {
+  .app { padding: 20px 12px 16px; }
+  .app-header h1 { font-size: clamp(23px, 7vw, 29px); }
+  .app-subtitle { font-size: 13px; }
+  .app-error, .app-warnings { padding: 12px; }
+}
+
+
+.app-warnings__help p { margin: 10px 0; line-height: 1.55; }
+.app-warnings__help code { padding: 2px 5px; color: #ffe3ad; background: #49391f; border-radius: 4px; }
+.app-warnings__help button { margin: 2px 0 8px; padding: 7px 12px; color: #17130d; background: #e6bd77; border: 0; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
+.app-warnings__help button:hover { background: #f2d39d; }
+.app-warnings__explanation { display: block; margin: 3px 0 9px; color: #cbb98f; line-height: 1.45; }
