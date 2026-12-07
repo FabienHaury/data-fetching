@@ -2,7 +2,13 @@ import './TemperatureLegend.css';
 
 export default function TemperatureLegend({ min, max }) {
   const zeroPosition = (0 - min) / (max - min) * 100;
-  const ticks = [min, 0, max];
+  const firstTick = Math.ceil(min / 10) * 10;
+  const lastTick = Math.floor(max / 10) * 10;
+  const ticks = [];
+
+  for (let value = firstTick; value <= lastTick; value += 10) {
+    ticks.push(value);
+  }
 
   return (
     <div className="temperature-legend" aria-label="Temperature scale">
@@ -14,12 +20,11 @@ export default function TemperatureLegend({ min, max }) {
         }}
       />
       <div className="temperature-legend__ticks">
-        {ticks.map((value, index) => {
-          const left = index === 0 ? 0 : index === 1 ? zeroPosition : 100;
-          const transform = index === 0 ? 'translateX(0)' : index === 2 ? 'translateX(-100%)' : 'translateX(-50%)';
+        {ticks.map(value => {
+          const left = (value - min) / (max - min) * 100;
           return (
-            <span key={index} style={{ left: `${left}%`, transform }}>
-              {value} °C
+            <span key={value} style={{ left: `${left}%` }}>
+              {value}°
             </span>
           );
         })}
