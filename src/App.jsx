@@ -5,6 +5,8 @@ import { aggregateWeeklyTemperatures } from './utils/aggregateWeeklyTemperatures
 import Heatmap from './components/Heatmap/Heatmap';
 import './App.css';
 
+const EMPTY_WEATHER_DATA = aggregateWeeklyTemperatures([], CITIES);
+
 function explainFetchError(message) {
   const match = String(message).match(/HTTP\\s+(\\d{3})/i);
 
@@ -36,6 +38,7 @@ export default function App() {
   const [weatherData, setWeatherData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [progress, setProgress] = useState({ loaded: 0, total: CITIES.filter(city => !['North Tropic', 'South Tropic', 'Equator'].includes(city.name)).length });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,8 +49,36 @@ export default function App() {
         setLoading(true);
         setError(null);
 
+        const loadedCities = [];
+        const cityErrors = [];
+
+        const publishPartialData = () => {
+          if (!active) return;
+          const weeklyResult = aggregateWeeklyTemperatures(loadedCities, CITIES);
+          setWeatherData({
+            ...weeklyResult,
+            errors: [...cityErrors],
+            apiMetadata: {
+              year: 2025,
+              requestedCities: progress.total,
+              successfulCities: loadedCities.length,
+              failedCities: cityErrors.length
+            }
+          });
+        };
+
         const dailyResult = await fetchDailyTemperatures(CITIES, {
-          signal: controller.signal
+          signal: controller.signal,
+          onCityLoaded: cityData => {
+            loadedCities.push(cityData);
+            setProgress(current => ({ ...current, loaded: current.loaded + 1 }));
+            publishPartialData();
+          },
+          onCityError: cityError => {
+            cityErrors.push(cityError);
+            setProgress(current => ({ ...current, loaded: current.loaded + 1 }));
+            publishPartialData();
+          }
         });
 
         if (!active) return;
@@ -56,18 +87,13 @@ export default function App() {
           throw new Error('No city returned weather data.');
         }
 
-        const weeklyResult = aggregateWeeklyTemperatures(
-          dailyResult.data,
-          CITIES
-        );
-
-        if (active) {
-          setWeatherData({
-            ...weeklyResult,
-            errors: dailyResult.errors,
-            apiMetadata: dailyResult.metadata
-          });
-        }
+        // Publish the final metadata and any final error state.
+        const weeklyResult = aggregateWeeklyTemperatures(dailyResult.data, CITIES);
+        setWeatherData({
+          ...weeklyResult,
+          errors: dailyResult.errors,
+          apiMetadata: dailyResult.metadata
+        });
       } catch (err) {
         if (active && err.name !== 'AbortError') {
           setError(err.message || 'An unexpected error occurred.');
@@ -98,9 +124,9 @@ export default function App() {
       </header>
 
       {loading && (
-        <section className="app-state" aria-live="polite">
+        <section className="app-loading-banner" aria-live="polite">
           <span className="app-spinner" />
-          <p>Fetching weather data and calculating weekly averages…</p>
+          <p>Fetching weather data… {progress.loaded}/{progress.total} cities processed</p>
         </section>
       )}
 
@@ -112,43 +138,39 @@ export default function App() {
         </section>
       )}
 
-      {weatherData && (
-        <>
-          {weatherData.errors.length > 0 && (
-            <details className="app-warnings" open>
-              <summary>
-                {weatherData.errors.length} city/cities could not be retrieved
-              </summary>
-              <div className="app-warnings__help">
-                <p>
-                  Some cities could not be loaded. Please refresh the page to try again.
-                  If the problem persists, wait a few minutes before refreshing.
-                </p>
-                <p>
-                  The error code helps identify the cause. For example, <code>HTTP 429</code>
-                  means too many requests were sent in a short time, so the weather service
-                  temporarily limits access.
-                </p>
-                <button type="button" onClick={() => window.location.reload()}>
-                  Refresh page
-                </button>
-              </div>
-              <ul>
-                {weatherData.errors.map(item => (
-                  <li key={item.city}>
-                    <strong>{item.city}:</strong> {item.error}
-                    <span className="app-warnings__explanation">
-                      {explainFetchError(item.error)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
-          <Heatmap data={weatherData} />
-        </>
+      {weatherData?.errors?.length > 0 && (
+        <details className="app-warnings" open>
+          <summary>
+            {weatherData.errors.length} city/cities could not be retrieved
+          </summary>
+          <div className="app-warnings__help">
+            <p>
+              Some cities could not be loaded. Please refresh the page to try again.
+              If the problem persists, wait a few minutes before refreshing.
+            </p>
+            <p>
+              The error code helps identify the cause. For example, <code>HTTP 429</code>
+              means too many requests were sent in a short time, so the weather service
+              temporarily limits access.
+            </p>
+            <button type="button" onClick={() => window.location.reload()}>
+              Refresh page
+            </button>
+          </div>
+          <ul>
+            {weatherData.errors.map(item => (
+              <li key={item.city}>
+                <strong>{item.city}:</strong> {item.error}
+                <span className="app-warnings__explanation">
+                  {explainFetchError(item.error)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
+
+      <Heatmap data={weatherData || EMPTY_WEATHER_DATA} loading={loading} />
 
       <footer className="app-footer">
         <span>Data: Open-Meteo Archive API · Daily mean temperature at 2 m · °C</span>

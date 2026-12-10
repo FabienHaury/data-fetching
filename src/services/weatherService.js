@@ -66,7 +66,7 @@ async function fetchCityTemperature(city, signal) {
   };
 }
 
-export async function fetchDailyTemperatures(cities, { signal } = {}) {
+export async function fetchDailyTemperatures(cities, { signal, onCityLoaded, onCityError } = {}) {
   const requestedCities = cities.filter(
     city => !EXCLUDED_CITIES.includes(city.name)
   );
@@ -87,12 +87,17 @@ export async function fetchDailyTemperatures(cities, { signal } = {}) {
     }
 
     try {
-      results.push({
-        status: 'fulfilled',
-        value: await fetchCityTemperature(requestedCities[index], signal)
-      });
+      const value = await fetchCityTemperature(requestedCities[index], signal);
+      results.push({ status: 'fulfilled', value });
+      onCityLoaded?.(value, index + 1, requestedCities.length);
     } catch (reason) {
       results.push({ status: 'rejected', reason });
+      if (reason?.name !== 'AbortError') {
+        onCityError?.({
+          city: requestedCities[index].name,
+          error: reason?.message ?? 'Unknown error'
+        }, index + 1, requestedCities.length);
+      }
       if (reason?.name === 'AbortError') break;
     }
   }

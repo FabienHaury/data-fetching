@@ -11,7 +11,7 @@ import './Heatmap.css';
 const MARGIN = { top: 58, right: 18, bottom: 78, left: 142 };
 const CELL_GAP = 2;
 
-function buildRows(cities) {
+function buildRows(cities, calendar) {
   const rows = [];
   const cityData = new Map(cities.map(city => [city.city, city]));
   const separatorLabels = {
@@ -20,9 +20,8 @@ function buildRows(cities) {
     'South Tropic': { key: 'south-tropic', label: 'Tropic of Capricorn' }
   };
 
-  // Build the display from the catalogue, not from API results. The three
-  // geographic markers therefore remain visible even when nearby cities
-  // are renamed, replaced, or temporarily have no weather data.
+  // Build all rows from the static catalogue so the chart skeleton is visible
+  // before the first API response arrives.
   CITIES.forEach(metadata => {
     const separator = separatorLabels[metadata.name];
     if (separator) {
@@ -31,20 +30,32 @@ function buildRows(cities) {
     }
 
     const sourceCity = cityData.get(metadata.name);
-    if (!sourceCity) return;
+    const placeholderWeeks = calendar.map(week => ({
+      weekNumber: week.weekNumber,
+      weekStart: week.weekStart,
+      weekEnd: week.weekEnd,
+      averageTemperature: null,
+      minTemperature: null,
+      maxTemperature: null,
+      daysCount: 0,
+      calendarDays: week.calendarDays,
+      season: 'Loading…'
+    }));
 
-    // Enrich API-derived rows from the static city catalogue so country names
-    // and ISO country codes are always available to the location tooltip.
     const city = {
       ...metadata,
-      ...sourceCity,
-      country: sourceCity.country || metadata.country,
-      countryCode: sourceCity.countryCode || metadata.countryCode,
-      latitude: sourceCity.latitude ?? metadata.lat,
-      longitude: sourceCity.longitude ?? metadata.lon
+      ...(sourceCity || {}),
+      city: sourceCity?.city || metadata.name,
+      country: sourceCity?.country || metadata.country,
+      countryCode: sourceCity?.countryCode || metadata.countryCode,
+      latitude: sourceCity?.latitude ?? metadata.lat,
+      longitude: sourceCity?.longitude ?? metadata.lon,
+      weeks: sourceCity?.weeks || placeholderWeeks
     };
+
     rows.push({ type: 'city', key: city.city, label: city.city, city });
   });
+
   return rows;
 }
 
@@ -90,8 +101,8 @@ function prepareWeeks(calendar) {
   });
 }
 
-function HeatmapContent({ data, width, height, onCellHover }) {
-  const rows = useMemo(() => buildRows(data.cities), [data.cities]);
+function HeatmapContent({ data, width, height, loading = false }) {
+  const rows = useMemo(() => buildRows(data.cities, data.calendar), [data.cities, data.calendar]);
   const weeks = useMemo(() => prepareWeeks(data.calendar), [data.calendar]);
 
   const values = data.cities.flatMap(city =>
@@ -204,17 +215,18 @@ function HeatmapContent({ data, width, height, onCellHover }) {
                   return (
                     <rect
                       key={`${row.key}-${week.weekNumber}`}
-                      className="heatmap__cell"
+                      className={`heatmap__cell${loading && value === null ? " heatmap__cell--skeleton" : ""}`}
                       x={x + CELL_GAP / 2}
                       y={cellY + CELL_GAP / 2}
                       width={Math.max(0, xScale.bandwidth() - CELL_GAP)}
                       height={Math.max(0, yScale.bandwidth() - CELL_GAP)}
                       rx={2}
                       fill={fill}
-                      tabIndex={0}
+                      tabIndex={loading && value === null ? -1 : 0}
                       role="img"
                       aria-label={`${row.city.city}, week ${week.weekNumber}, ${value === null ? 'missing data' : `${value} degrees Celsius`}`}
                       onMouseEnter={event => {
+                        if (loading && value === null) return;
                         const container = event.currentTarget.closest('.heatmap__inner');
                         const bounds = container.getBoundingClientRect();
                         setTooltip({
@@ -227,6 +239,7 @@ function HeatmapContent({ data, width, height, onCellHover }) {
                       }}
                       onMouseLeave={() => setTooltip(null)}
                       onFocus={event => {
+                        if (loading && value === null) return;
                         const container = event.currentTarget.closest('.heatmap__inner');
                         const bounds = container.getBoundingClientRect();
                         const rect = event.currentTarget.getBoundingClientRect();
@@ -334,7 +347,7 @@ function HeatmapContent({ data, width, height, onCellHover }) {
   );
 }
 
-export default function Heatmap({ data }) {
+export default function Heatmap({ data, loading = false }) {
   const values = data.cities.flatMap(city =>
     city.weeks.map(week => week.averageTemperature)
       .filter(value => typeof value === 'number' && Number.isFinite(value))
@@ -360,7 +373,7 @@ export default function Heatmap({ data }) {
 
       <ChartWrapper>
         {dimensions => (
-          <HeatmapContent data={data} {...dimensions} />
+          <HeatmapContent data={data} loading={loading} {...dimensions} />
         )}
       </ChartWrapper>
 

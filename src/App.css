@@ -39,3 +39,21 @@
 .app-warnings__help button { margin: 2px 0 8px; padding: 7px 12px; color: #17130d; background: #e6bd77; border: 0; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
 .app-warnings__help button:hover { background: #f2d39d; }
 .app-warnings__explanation { display: block; margin: 3px 0 9px; color: #cbb98f; line-height: 1.45; }
+
+.app-loading-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 42px;
+  margin: 0 0 10px;
+  color: #9aa9bd;
+  font-size: 12px;
+}
+.app-loading-banner p { margin: 0; }
+.app-loading-banner .app-spinner {
+  width: 17px;
+  height: 17px;
+  border-width: 2px;
+  flex: 0 0 auto;
+}
